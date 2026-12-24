@@ -5,6 +5,11 @@ import { execFileSync } from 'node:child_process';
 
 const FPS = 30;
 const job = JSON.parse(fs.readFileSync(process.argv[2] || 'job.json', 'utf8'));
+/* শেষ পাহারা: পর্দার লেখা বা ভয়েসে [ফোন নম্বর] এর মতো ফাঁকা ঘর থাকলে ভিডিও বা ছবি তৈরি হবে না */
+const shown = [job.title, job.sub, job.kicker, job.info, job.q, ...(job.options || []), ...((job.voice || {}).texts || []),
+  ...(job.scenes || []).flatMap((s) => [s.text, s.say, s.sub, s.kicker, s.value, s.source, ...(s.items || [])])];
+const hole = shown.map((t) => String(t || '').match(/\[[^\[\]]{1,200}\]/)).find(Boolean);
+if (hole) { console.error('ফাঁকা ঘর রয়ে গেছে, তৈরি বন্ধ:', hole[0]); process.exit(1); }
 const pub = 'public';
 fs.mkdirSync(pub, { recursive: true });
 for (const f of fs.readdirSync(pub)) if (/^(voice\.wav|seg-)/.test(f)) fs.rmSync(path.join(pub, f));
