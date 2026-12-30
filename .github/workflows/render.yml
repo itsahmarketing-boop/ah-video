@@ -38,6 +38,24 @@ jobs:
           key: deps-${{ hashFiles('package.json') }}
       - run: npm install --no-audit --no-fund
       - run: npx remotion browser ensure
+      # গল্পের ৩ডি কার্টুন ছবি: ফ্রি, অ্যাকাউন্ট লাগে না। ব্যর্থ হলে ভিডিও আগের মতো তৈরি হয়।
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/pip
+          key: pics-klein4b-int4-v1
+      - name: ছবি আঁকার যন্ত্র
+        continue-on-error: true
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "optimum-intel[openvino]==2.4.1" "diffusers==0.44.0" "transformers==5.15.1" pillow
+      - name: গল্পের ছবি আঁকা
+        continue-on-error: true
+        timeout-minutes: 60
+        run: python scripts/pictures.py job.json
       - name: ভয়েস ও দৃশ্য সাজানো
         run: node scripts/prepare.mjs job.json
       - name: ভিডিও তৈরি

@@ -214,6 +214,35 @@ const SceneCta = ({ s, c }) => {
   );
 };
 
+/* ---------- গল্পের ছবি: ধীরে কাছে আসা আর পাশে সরা (ছবির বইয়ের মতো নড়াচড়া) ---------- */
+const PicLayer = ({ src, dur, i, c }) => {
+  const f = useCurrentFrame();
+  const p = interpolate(f, [0, dur], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const zoomIn = i % 2 === 0, sc = zoomIn ? 1.04 + p * 0.12 : 1.16 - p * 0.12;
+  const dx = (i % 3 === 0 ? -1 : i % 3 === 1 ? 1 : 0) * 40 * (p - 0.5), dy = -24 * (p - 0.5);
+  return (
+    <AbsoluteFill style={{ overflow: 'hidden', background: c.deep }}>
+      <Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `translate(${dx}px,${dy}px) scale(${sc})` }} />
+      {/* লেখা পড়া যায় এমন করে নিচের দিকে গাঢ় ছায়া */}
+      <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.05) 35%, rgba(0,0,0,0.62) 62%, rgba(0,0,0,0.85) 100%)' }} />
+    </AbsoluteFill>
+  );
+};
+/* ছবি থাকলে লেখা ছবির নিচের দিকে, পরিষ্কার এক জায়গায় (মুখ ঢাকে না) */
+const PicCaption = ({ s, c }) => {
+  const f = useCurrentFrame(), pulse = 1 + Math.sin(f / 7) * 0.03;
+  const big = s.kind === 'hook' || s.kind === 'cta';
+  return (
+    <AbsoluteFill style={{ justifyContent: 'flex-end', padding: '0 90px 250px' }}>
+      {s.kicker && <Rise delay={1}><div style={{ display: 'inline-block', fontFamily: FONT, fontWeight: 700, fontSize: 34, color: c.popInk, background: c.pop, padding: '10px 28px', borderRadius: 999, marginBottom: 26 }}>{s.kicker}</div></Rise>}
+      <Rise delay={4} y={50}><div style={{ fontFamily: FONT, fontWeight: 800, fontSize: big ? 96 : 76, lineHeight: 1.3, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.55)' }}>
+        <Hl text={s.text} words={s.big} pop={c.pop} popInk={c.popInk} delay={4} /></div></Rise>
+      {s.sub && <Rise delay={12}><div style={{ fontFamily: FONT, fontWeight: 500, fontSize: 44, lineHeight: 1.45, color: 'rgba(255,255,255,0.9)', marginTop: 22, textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>{s.sub}</div></Rise>}
+      {s.kind === 'cta' && <Rise delay={18}><div style={{ width: 'fit-content', marginTop: 34, transform: `scale(${pulse})`, fontFamily: FONT, fontWeight: 800, fontSize: 48, color: c.popInk, background: c.pop, padding: '22px 56px', borderRadius: 999 }}>ফলো করুন</div></Rise>}
+    </AbsoluteFill>
+  );
+};
+
 const KIND = { hook: SceneHook, point: ScenePoint, list: SceneList, stat: SceneStat, quote: SceneQuote, cta: SceneCta };
 
 const Trans = ({ dur, children, dir = 0 }) => {
@@ -255,7 +284,8 @@ export const ReelBold = ({ scenes = [], timing = [], brand = {}, total = 300, au
         const Comp = KIND[s.kind] || ScenePoint;
         return (
           <Sequence key={i} from={tm.from} durationInFrames={tm.dur}>
-            <Trans dur={tm.dur} dir={i}><LayWrap c={c} lay={lay}><Comp s={s} c={c} n={i + 1} /></LayWrap></Trans>
+            {s.img && <PicLayer src={s.img} dur={tm.dur} i={i} c={c} />}
+            <Trans dur={tm.dur} dir={i}>{s.img ? <PicCaption s={s} c={c} /> : <LayWrap c={c} lay={lay}><Comp s={s} c={c} n={i + 1} /></LayWrap>}</Trans>
           </Sequence>
         );
       })}

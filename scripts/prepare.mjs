@@ -76,7 +76,8 @@ function timingFor(n, weights) {
 const brand = job.brand || {};
 let props;
 if (job.type === 'reel' || job.type === 'promo') {
-  const scenes = job.scenes || [];
+  /* ছবি: pictures.py আঁকলে public/pic-<n>.jpg থাকে; থাকলে দৃশ্যে লাগানো হয়, না থাকলে আগের মতো */
+  const scenes = (job.scenes || []).map((s, i) => (fs.existsSync(path.join(pub, `pic-${i}.jpg`)) ? { ...s, img: `pic-${i}.jpg` } : s));
   const { timing, total } = timingFor(scenes.length, texts.length === scenes.length ? texts.map((x) => x.length) : scenes.map((s) => (s.say || s.text || '').length));
   props = { kind: 'reel', scenes, timing, total, brand, style: job.style || 'clean', audio, format: job.format || 'vertical', title: (scenes[0] || {}).text, niche: brand.niche || job.niche || 'default' };
 } else if (job.type === 'image') {
